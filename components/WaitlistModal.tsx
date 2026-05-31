@@ -98,7 +98,7 @@ export default function WaitlistModal({
     const submissionPayload = {
       name: formData.name.trim(),
       phone: `+91${cleanPhone}`,
-      gender: formData.gender === "male" ? "Male" : "Female",
+      gender: formData.gender, // Direct - already "Male" or "Female"
       dob: formData.dob,
     };
 
@@ -284,10 +284,10 @@ export default function WaitlistModal({
                       <button
                         type="button"
                         onClick={() =>
-                          setFormData((prev) => ({ ...prev, gender: "male" }))
+                          setFormData((prev) => ({ ...prev, gender: "Male" }))
                         }
                         className={`py-3 px-4 rounded-2xl border text-sm font-semibold transition-all duration-150 cursor-pointer flex items-center justify-center ${
-                          formData.gender === "male"
+                          formData.gender === "Male"
                             ? "bg-purple-500/10 border-purple-500 text-purple-400 dark:text-purple-400 light:text-purple-600 shadow-md shadow-purple-500/5"
                             : "bg-slate-950/50 light:bg-gray-50 border-slate-800 light:border-gray-200 text-slate-400 light:text-gray-600 hover:border-slate-700"
                         }`}
@@ -297,10 +297,10 @@ export default function WaitlistModal({
                       <button
                         type="button"
                         onClick={() =>
-                          setFormData((prev) => ({ ...prev, gender: "female" }))
+                          setFormData((prev) => ({ ...prev, gender: "Female" }))
                         }
                         className={`py-3 px-4 rounded-2xl border text-sm font-semibold transition-all duration-150 cursor-pointer flex items-center justify-center ${
-                          formData.gender === "female"
+                          formData.gender === "Female"
                             ? "bg-purple-500/10 border-purple-500 text-purple-400 dark:text-purple-400 light:text-purple-600 shadow-md shadow-purple-500/5"
                             : "bg-slate-950/50 light:bg-gray-50 border-slate-800 light:border-gray-200 text-slate-400 light:text-gray-600 hover:border-slate-700"
                         }`}

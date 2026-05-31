@@ -136,7 +136,10 @@ export async function submitWaitlist(
       };
     }
 
-    // Insert new user
+    // Log the gender being inserted
+    console.log("Inserting user with gender:", data.gender);
+
+    // Insert new user - use gender directly without mapping
     const { error: insertError } = await supabaseClient
       .from("interested_users")
       .insert([
@@ -144,7 +147,7 @@ export async function submitWaitlist(
           project_id: numericProjectId,
           full_name: data.name.trim(),
           phone_number: data.phone.trim(),
-          gender: data.gender === "male" ? "Male" : "Female",
+          gender: data.gender, // Direct use - should be "Male" or "Female"
           date_of_birth: data.dob,
         },
       ]);
@@ -198,21 +201,12 @@ export async function logClick(
   }
 
   try {
-    // Log analytics event (you may need to create an analytics table)
+    // Log analytics event
     console.log("Analytics Event:", {
       visitorId,
       projectId,
       clickedJoin,
     });
-
-    // Optional: Insert into analytics table if it exists
-    // await supabaseClient.from("analytics").insert([
-    //   {
-    //     project_id: projectId,
-    //     visitor_id: visitorId,
-    //     clicked_join: clickedJoin,
-    //   },
-    // ]);
   } catch (err) {
     console.error("Supabase analytics logging error:", err);
   }
