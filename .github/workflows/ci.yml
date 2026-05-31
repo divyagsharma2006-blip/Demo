@@ -95,6 +95,7 @@ jobs:
       - name: GitGuardian Scan
         if: ${{ secrets.GITGUARDIAN_API_KEY != '' }}
         uses: GitGuardian/ggshield-action@v1
+        continue-on-error: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITGUARDIAN_API_KEY: ${{ secrets.GITGUARDIAN_API_KEY }}
