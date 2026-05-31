@@ -14,7 +14,7 @@ export default function Home() {
   const themeInitialized = useRef(false);
   const initialRefreshDone = useRef(false);
 
-  const activeProjectId = "damusia";
+  const activeProjectId = "D000";
   const activeProjectName = "Damusia";
 
   const refreshCounts = useCallback(async () => {
