@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import Image from "next/image";
 import { getInterestCount, logClick } from "../lib/supabase";
 import WaitlistModal from "../components/WaitlistModal";
@@ -10,77 +10,88 @@ export default function Home() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [interestCount, setInterestCount] = useState(428);
   const [visitorId, setVisitorId] = useState("");
+  const hasInitialized = useRef(false);
+  const themeInitialized = useRef(false);
+  const initialRefreshDone = useRef(false);
 
   const activeProjectId = "damusia";
   const activeProjectName = "Damusia";
 
-  const refreshCounts = async () => {
-    const currentProjCount = await getInterestCount(activeProjectId);
-    const timer = setTimeout(() => {
+  const refreshCounts = useCallback(async () => {
+    try {
+      const currentProjCount = await getInterestCount(activeProjectId);
       setInterestCount(currentProjCount);
-    }, 0);
-    return () => clearTimeout(timer);
-  };
-
-  // Initialize in-memory session visitor ID and set theme on mount
-  useEffect(() => {
-    // Generate temporary in-memory session ID (no localStorage storage)
-    const tempVid = "session_" + Math.random().toString(36).substring(2, 11) + "_" + Date.now();
-    
-    let savedTheme: "dark" | "light" = "dark";
-    if (typeof window !== "undefined") {
-      // Default to dark mode but check if user set document class previously (non-persistent)
-      const isLightClass = document.documentElement.classList.contains("light");
-      savedTheme = isLightClass ? "light" : "dark";
+    } catch (error) {
+      console.error("Error refreshing counts:", error);
     }
+  }, [activeProjectId]);
 
-    const timer = setTimeout(() => {
+  // Initialize visitor ID once
+  useEffect(() => {
+    if (!hasInitialized.current) {
+      hasInitialized.current = true;
+      const tempVid = "session_" + Math.random().toString(36).substring(2, 11) + "_" + Date.now();
       setVisitorId(tempVid);
-      setTheme(savedTheme);
-      document.documentElement.className = savedTheme;
-    }, 0);
-
-    refreshCounts();
-
-    const interval = setInterval(refreshCounts, 20000);
-    
-    return () => {
-      clearTimeout(timer);
-      clearInterval(interval);
-    };
+    }
   }, []);
 
-  // Toggle Light/Dark Mode in memory/document class
-  const toggleTheme = () => {
+  // Initialize theme
+  useEffect(() => {
+    if (!themeInitialized.current) {
+      themeInitialized.current = true;
+      const savedTheme = document.documentElement.classList.contains("light") ? "light" : "dark";
+      document.documentElement.className = savedTheme;
+      setTimeout(() => {
+        setTheme(savedTheme);
+      }, 0);
+    }
+  }, []);
+
+  // Initial data fetch
+  useEffect(() => {
+    if (!initialRefreshDone.current) {
+      initialRefreshDone.current = true;
+      refreshCounts();
+    }
+  }, [refreshCounts]);
+
+  // Set up interval for periodic refresh
+  useEffect(() => {
+    const interval = setInterval(refreshCounts, 20000);
+    return () => {
+      clearInterval(interval);
+    };
+  }, [refreshCounts]);
+
+  const toggleTheme = useCallback(() => {
     const nextTheme = theme === "dark" ? "light" : "dark";
     setTheme(nextTheme);
     document.documentElement.className = nextTheme;
-  };
+  }, [theme]);
 
-  // Log click and open interest form
-  const handleCtaClick = async (ctaLabel: string) => {
+  const handleCtaClick = useCallback(async (ctaLabel: string) => {
     setIsModalOpen(true);
-    if (visitorId) {
+    if (visitorId && activeProjectId) {
       console.log(`Log click: Project=${activeProjectId}, Session=${visitorId}, CTA=${ctaLabel}`);
       await logClick(visitorId, activeProjectId, true);
     }
-  };
+  }, [visitorId, activeProjectId]);
 
-  const handleSuccessSubmit = async () => {
+  const handleSuccessSubmit = useCallback(async () => {
     await refreshCounts();
-  };
+  }, [refreshCounts]);
 
   return (
     <div className="relative min-h-screen bg-background text-foreground flex flex-col transition-colors duration-300 overflow-hidden theme-damusia">
       
-      {/* Background glow orbs that match Damusia color styles */}
+      {/* Background glow orbs */}
       <div className="absolute top-[-25%] left-[-15%] w-[70%] h-[75%] rounded-full radial-glow-primary pointer-events-none z-0" />
       <div className="absolute bottom-[-15%] right-[-15%] w-[60%] h-[75%] rounded-full radial-glow-secondary pointer-events-none z-0" />
       
       {/* Technical Grid Pattern overlay */}
       <div className="absolute inset-0 bg-[linear-gradient(to_right,var(--border-light)_1px,transparent_1px),linear-gradient(to_bottom,var(--border-light)_1px,transparent_1px)] bg-[size:32px_32px] pointer-events-none z-0" />
 
-      {/* 1. Navbar */}
+      {/* Navbar */}
       <nav className="sticky top-0 z-40 w-full border-b border-light bg-background/70 backdrop-blur-md">
         <div className="max-w-7xl mx-auto px-6 sm:px-8 h-20 flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -101,7 +112,6 @@ export default function Home() {
           </div>
 
           <div className="flex items-center gap-4">
-            {/* Theme Toggle Button */}
             <button
               onClick={toggleTheme}
               className="p-2.5 rounded-full border border-light bg-card-bg text-foreground hover:bg-slate-200 dark:hover:bg-slate-800 transition-all cursor-pointer"
@@ -128,19 +138,15 @@ export default function Home() {
         </div>
       </nav>
 
-      {/* Main Content Area */}
+      {/* Main Content */}
       <main className="flex-grow z-10">
-
-        {/* 2. Hero Section */}
         <section className="max-w-6xl mx-auto px-6 sm:px-8 pt-20 pb-20 md:pt-28 md:pb-28 text-center relative">
           
-          {/* Announcement Badge */}
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-slate-950/20 dark:bg-slate-950/60 light:bg-slate-100 border border-light text-slate-600 dark:text-slate-400 text-xs sm:text-sm font-semibold mb-8 animate-float">
             <span>✨</span>
             <span>Introducing Pre-Launch Access</span>
           </div>
 
-          {/* Headline */}
           <h1 className="text-4xl sm:text-5xl md:text-7xl font-extrabold tracking-tight leading-[1.1] text-foreground max-w-4xl mx-auto mb-6">
             Validate Your Startup Idea{" "}
             <span className="bg-gradient-to-r from-[rgba(var(--color-primary),1)] via-[rgba(var(--color-secondary),0.8)] to-[rgba(var(--color-primary),0.9)] bg-clip-text text-transparent">
@@ -148,18 +154,15 @@ export default function Home() {
             </span>
           </h1>
 
-          {/* Subtitle */}
           <p className="text-slate-600 dark:text-slate-400 text-lg sm:text-xl max-w-2xl mx-auto leading-relaxed mb-8">
             Stop wasting months coding features nobody wants. Measure real market interest, log demand analytics, and secure pre-launch indications in minutes.
           </p>
 
-          {/* Social Proof Counter */}
           <div className="flex items-center justify-center gap-2 mb-8 text-sm sm:text-base font-bold text-slate-800 dark:text-slate-200 bg-slate-200/20 dark:bg-slate-950/30 border border-light py-2 px-5 rounded-full w-fit mx-auto animate-pulse-subtle">
             <span>🔥</span>
             <span>{interestCount} people already interested</span>
           </div>
 
-          {/* Hero CTAs */}
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 max-w-md mx-auto">
             <button
               onClick={() => handleCtaClick("Hero Primary Button")}
@@ -176,7 +179,6 @@ export default function Home() {
             </button>
           </div>
 
-          {/* Trust Flags */}
           <div className="mt-14 flex items-center justify-center gap-5 text-[11px] sm:text-xs text-slate-600 dark:text-slate-500">
             <div className="flex items-center gap-1.5">
               <svg className="w-4 h-4 text-[rgb(var(--color-primary))]" fill="currentColor" viewBox="0 0 20 20">
@@ -194,7 +196,7 @@ export default function Home() {
           </div>
         </section>
 
-        {/* 3. Features Section */}
+        {/* Features Section */}
         <section className="max-w-7xl mx-auto px-6 sm:px-8 py-16 border-t border-light relative">
           <div className="text-center mb-14">
             <h2 className="text-3xl sm:text-4xl font-bold text-foreground mb-3">
@@ -205,10 +207,7 @@ export default function Home() {
             </p>
           </div>
 
-          {/* Cards Grid */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            
-            {/* Card 1 */}
             <div className="glass-panel glass-panel-hover p-8 rounded-3xl flex flex-col justify-between group">
               <div>
                 <div className="w-12 h-12 rounded-2xl bg-[rgba(var(--color-primary),0.1)] text-[rgb(var(--color-primary))] flex items-center justify-center mb-6 group-hover:scale-115 transition-transform duration-300">
@@ -232,7 +231,6 @@ export default function Home() {
               </div>
             </div>
 
-            {/* Card 2 */}
             <div className="glass-panel glass-panel-hover p-8 rounded-3xl flex flex-col justify-between group">
               <div>
                 <div className="w-12 h-12 rounded-2xl bg-[rgba(var(--color-primary),0.1)] text-[rgb(var(--color-primary))] flex items-center justify-center mb-6 group-hover:scale-115 transition-transform duration-300">
@@ -256,7 +254,6 @@ export default function Home() {
               </div>
             </div>
 
-            {/* Card 3 */}
             <div className="glass-panel glass-panel-hover p-8 rounded-3xl flex flex-col justify-between group">
               <div>
                 <div className="w-12 h-12 rounded-2xl bg-[rgba(var(--color-primary),0.1)] text-[rgb(var(--color-primary))] flex items-center justify-center mb-6 group-hover:scale-115 transition-transform duration-300">
@@ -279,12 +276,11 @@ export default function Home() {
                 </button>
               </div>
             </div>
-
           </div>
         </section>
       </main>
 
-      {/* 4. Footer */}
+      {/* Footer */}
       <footer className="border-t border-light bg-background/80 z-10 transition-colors">
         <div className="max-w-7xl mx-auto px-6 sm:px-8 py-12 flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="flex flex-col items-center md:items-start gap-2">
@@ -307,7 +303,6 @@ export default function Home() {
         </div>
       </footer>
 
-      {/* The waitlist registration popup modal */}
       <WaitlistModal 
         isOpen={isModalOpen} 
         onClose={() => setIsModalOpen(false)} 

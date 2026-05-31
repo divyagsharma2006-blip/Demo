@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { submitWaitlist, UserSubmission } from "../lib/supabase";
 
 interface WaitlistModalProps {
@@ -28,23 +28,6 @@ export default function WaitlistModal({
   const [isSuccess, setIsSuccess] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  // Reset form state when modal opens
-  useEffect(() => {
-    if (isOpen) {
-      const timer = setTimeout(() => {
-        setFormData({
-          name: "",
-          phone: "",
-          gender: "",
-          dob: "",
-        });
-        setIsSuccess(false);
-        setErrorMsg(null);
-      }, 0);
-      return () => clearTimeout(timer);
-    }
-  }, [isOpen]);
-
   if (!isOpen) return null;
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
@@ -53,28 +36,23 @@ export default function WaitlistModal({
   };
 
   const validateForm = (cleanPhone: string): boolean => {
-    // 1. Name validation
     const trimmedName = formData.name.trim();
     if (trimmedName.length < 2) {
       setErrorMsg("Please enter a valid name (at least 2 characters).");
       return false;
     }
 
-    // 2. Indian Phone number validation
-    // Clean phone must be exactly 10 digits and start with 6, 7, 8, or 9
     const indianMobileRegex = /^[6-9][0-9]{9}$/;
     if (!indianMobileRegex.test(cleanPhone)) {
-      setErrorMsg("Please enter a valid 10-digit Indian mobile number (e.g. 9876543210, optionally starting with +91).");
+      setErrorMsg("Please enter a valid 10-digit Indian mobile number (e.g. 9876543210).");
       return false;
     }
 
-    // 3. Gender validation
     if (!formData.gender) {
       setErrorMsg("Please select your gender.");
       return false;
     }
 
-    // 4. DOB validation (must be in the past and logical age)
     if (!formData.dob) {
       setErrorMsg("Please enter your date of birth.");
       return false;
@@ -89,7 +67,7 @@ export default function WaitlistModal({
     const ageDate = new Date(ageDiffMs);
     const age = Math.abs(ageDate.getUTCFullYear() - 1970);
     if (age < 5 || age > 110) {
-      setErrorMsg("Please select a logical date of birth.");
+      setErrorMsg("Please select a valid date of birth.");
       return false;
     }
 
@@ -100,8 +78,7 @@ export default function WaitlistModal({
     e.preventDefault();
     setErrorMsg(null);
 
-    // Clean and normalize Indian mobile phone number
-    let cleanPhone = formData.phone.replace(/[\s\-()]/g, ""); // Remove spaces, hyphens, brackets
+    let cleanPhone = formData.phone.replace(/[\s\-()]/g, "");
     if (cleanPhone.startsWith("+91")) {
       cleanPhone = cleanPhone.substring(3);
     } else if (cleanPhone.startsWith("91") && cleanPhone.length === 12) {
@@ -116,8 +93,8 @@ export default function WaitlistModal({
 
     const submissionPayload = {
       name: formData.name.trim(),
-      phone: `+91${cleanPhone}`, // Store uniformly as +91XXXXXXXXXX
-      gender: formData.gender,
+      phone: `+91${cleanPhone}`,
+      gender: formData.gender === "male" ? "Male" : "Female",
       dob: formData.dob,
     };
 
@@ -129,25 +106,42 @@ export default function WaitlistModal({
       if (onSuccessSubmit) {
         onSuccessSubmit();
       }
+      // Reset form after successful submission
+      setFormData({
+        name: "",
+        phone: "",
+        gender: "",
+        dob: "",
+      });
     } else {
       setErrorMsg(result.error || "Verification failed. Please check your inputs and try again.");
     }
   };
 
+  const handleClose = () => {
+    // Reset form when closing
+    setFormData({
+      name: "",
+      phone: "",
+      gender: "",
+      dob: "",
+    });
+    setIsSuccess(false);
+    setErrorMsg(null);
+    onClose();
+  };
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
-      {/* Backdrop blur overlay */}
       <div 
         className="fixed inset-0 bg-black/75 backdrop-blur-md transition-opacity duration-300"
-        onClick={onClose}
+        onClick={handleClose}
       />
 
-      {/* Centered Modal Container */}
       <div className="relative w-full max-w-lg bg-slate-900 dark:bg-slate-900 light:bg-white text-gray-100 light:text-gray-900 border border-slate-800 light:border-gray-200 rounded-3xl overflow-hidden shadow-2xl transition-all duration-300 transform scale-100 opacity-100 z-10">
         
-        {/* Close Button */}
         <button
-          onClick={onClose}
+          onClick={handleClose}
           className="absolute top-5 right-5 text-gray-400 hover:text-white light:hover:text-gray-900 transition-colors p-2 rounded-full hover:bg-white/5 light:hover:bg-gray-100 focus:outline-none"
           aria-label="Close modal"
         >
@@ -156,10 +150,8 @@ export default function WaitlistModal({
           </svg>
         </button>
 
-        {/* Content */}
         <div className="p-8 sm:p-10">
           {isSuccess ? (
-            /* Interest Validation Success Display */
             <div className="text-center py-6">
               <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-purple-500/10 text-purple-400 mb-6">
                 <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -170,17 +162,16 @@ export default function WaitlistModal({
                 You&apos;re on the list! 🎉
               </h3>
               <p className="text-slate-400 dark:text-slate-400 light:text-gray-600 text-sm sm:text-base leading-relaxed mb-8">
-                Thank you for showing interest in **{projectName}**! We have saved your spot, and we will reach out with early updates as soon as possible.
+                Thank you for showing interest in {projectName}! We have saved your spot, and we will reach out with early updates as soon as possible.
               </p>
               <button
-                onClick={onClose}
+                onClick={handleClose}
                 className="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-600 hover:to-indigo-700 text-white font-semibold transition-all duration-300 shadow-lg shadow-purple-500/20 active:scale-[0.98]"
               >
                 Close & Explore
               </button>
             </div>
           ) : (
-            /* Waitlist Sign Up Form */
             <div>
               <div className="mb-8">
                 <h3 className="text-2xl sm:text-3xl font-bold bg-gradient-to-r from-purple-400 via-indigo-400 to-blue-500 bg-clip-text text-transparent mb-2">
@@ -280,7 +271,9 @@ export default function WaitlistModal({
                       value={formData.dob}
                       onChange={handleChange}
                       required
-                      className="w-full px-5 py-3 bg-slate-950/50 light:bg-gray-50 border border-slate-800 light:border-gray-200 rounded-2xl text-white light:text-gray-900 focus:outline-none focus:border-purple-500/50 transition-all text-sm cursor-pointer"
+                      max={new Date().toISOString().split('T')[0]}
+                      min="1900-01-01"
+                      className="w-full px-5 py-3 bg-slate-950/50 light:bg-gray-50 border border-slate-800 light:border-gray-200 rounded-2xl text-white light:text-gray-900 focus:outline-none focus:border-purple-500/50 transition-all text-sm cursor-pointer [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:bg-white [&::-webkit-calendar-picker-indicator]:dark:bg-white [&::-webkit-calendar-picker-indicator]:rounded [&::-webkit-calendar-picker-indicator]:p-0.5"
                     />
                   </div>
                 </div>
