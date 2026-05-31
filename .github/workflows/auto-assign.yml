@@ -3,7 +3,7 @@ name: Auto Assign & Review
 on:
   issues:
     types: [opened]
-  pull_request:
+  pull_request_target:
     types: [opened]
 
 permissions:
@@ -30,7 +30,7 @@ jobs:
                 assignees: [creator]
               });
               console.log(`Successfully assigned issue #${context.payload.issue.number} to creator ${creator}`);
-            } else if (context.eventName === 'pull_request') {
+            } else if (context.eventName === 'pull_request_target') {
               // Auto-assign PR to author
               await github.rest.issues.addAssignees({
                 owner: context.repo.owner,
