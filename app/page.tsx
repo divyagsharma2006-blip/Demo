@@ -30,7 +30,11 @@ export default function Home() {
   useEffect(() => {
     if (!hasInitialized.current) {
       hasInitialized.current = true;
-      const tempVid = "session_" + Math.random().toString(36).substring(2, 11) + "_" + Date.now();
+      const tempVid =
+        "session_" +
+        Math.random().toString(36).substring(2, 11) +
+        "_" +
+        Date.now();
       setVisitorId(tempVid);
     }
   }, []);
@@ -39,7 +43,9 @@ export default function Home() {
   useEffect(() => {
     if (!themeInitialized.current) {
       themeInitialized.current = true;
-      const savedTheme = document.documentElement.classList.contains("light") ? "light" : "dark";
+      const savedTheme = document.documentElement.classList.contains("light")
+        ? "light"
+        : "dark";
       document.documentElement.className = savedTheme;
       setTimeout(() => {
         setTheme(savedTheme);
@@ -69,13 +75,18 @@ export default function Home() {
     document.documentElement.className = nextTheme;
   }, [theme]);
 
-  const handleCtaClick = useCallback(async (ctaLabel: string) => {
-    setIsModalOpen(true);
-    if (visitorId && activeProjectId) {
-      console.log(`Log click: Project=${activeProjectId}, Session=${visitorId}, CTA=${ctaLabel}`);
-      await logClick(visitorId, activeProjectId, true);
-    }
-  }, [visitorId, activeProjectId]);
+  const handleCtaClick = useCallback(
+    async (ctaLabel: string) => {
+      setIsModalOpen(true);
+      if (visitorId && activeProjectId) {
+        console.log(
+          `Log click: Project=${activeProjectId}, Session=${visitorId}, CTA=${ctaLabel}`,
+        );
+        await logClick(visitorId, activeProjectId, true);
+      }
+    },
+    [visitorId, activeProjectId],
+  );
 
   const handleSuccessSubmit = useCallback(async () => {
     await refreshCounts();
@@ -389,13 +400,22 @@ export default function Home() {
           </div>
 
           <div className="flex items-center gap-6 text-slate-500 text-xs sm:text-sm">
-            <a href="#github" className="hover:text-foreground transition-colors">
+            <a
+              href="#github"
+              className="hover:text-foreground transition-colors"
+            >
               GitHub
             </a>
-            <a href="#twitter" className="hover:text-foreground transition-colors">
+            <a
+              href="#twitter"
+              className="hover:text-foreground transition-colors"
+            >
               Twitter / X
             </a>
-            <a href="#linkedin" className="hover:text-foreground transition-colors">
+            <a
+              href="#linkedin"
+              className="hover:text-foreground transition-colors"
+            >
               LinkedIn
             </a>
           </div>

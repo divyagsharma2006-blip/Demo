@@ -190,7 +190,9 @@ export default function WaitlistModal({
                 You&apos;re on the list! 🎉
               </h3>
               <p className="text-slate-400 dark:text-slate-400 light:text-gray-600 text-sm sm:text-base leading-relaxed mb-8">
-                Thank you for showing interest in {projectName}! We have saved your spot, and we will reach out with early updates as soon as possible.
+                Thank you for showing interest in {projectName}! We have saved
+                your spot, and we will reach out with early updates as soon as
+                possible.
               </p>
               <button
                 onClick={handleClose}
@@ -322,7 +324,7 @@ export default function WaitlistModal({
                       value={formData.dob}
                       onChange={handleChange}
                       required
-                      max={new Date().toISOString().split('T')[0]}
+                      max={new Date().toISOString().split("T")[0]}
                       min="1900-01-01"
                       className="w-full px-5 py-3 bg-slate-950/50 light:bg-gray-50 border border-slate-800 light:border-gray-200 rounded-2xl text-white light:text-gray-900 focus:outline-none focus:border-purple-500/50 transition-all text-sm cursor-pointer [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:bg-white [&::-webkit-calendar-picker-indicator]:dark:bg-white [&::-webkit-calendar-picker-indicator]:rounded [&::-webkit-calendar-picker-indicator]:p-0.5"
                     />

@@ -43,7 +43,10 @@ export interface UserSubmission {
   dob: string;
 }
 
-async function ensureProjectExists(registrationNumber: string, projectName: string): Promise<number | null> {
+async function ensureProjectExists(
+  registrationNumber: string,
+  projectName: string,
+): Promise<number | null> {
   if (!isSupabaseConfigured || !supabaseClient) {
     console.warn("Supabase not configured, cannot ensure project exists");
     return null;
@@ -92,13 +95,15 @@ export async function submitWaitlist(
   if (!isSupabaseConfigured || !supabaseClient) {
     return {
       success: false,
-      error: "Supabase is not configured. Please set your environment variables.",
+      error:
+        "Supabase is not configured. Please set your environment variables.",
     };
   }
 
   try {
-    const numericProjectId = await ensureProjectExists(projectId, 
-      projectId === "damusia" ? "Damusia" : projectId
+    const numericProjectId = await ensureProjectExists(
+      projectId,
+      projectId === "damusia" ? "Damusia" : projectId,
     );
 
     if (!numericProjectId) {
@@ -162,7 +167,7 @@ export async function submitWaitlist(
       .select("registered_people_count")
       .eq("project_id", numericProjectId)
       .single();
-    
+
     if (projectData) {
       const newCount = (projectData.registered_people_count || 0) + 1;
       await supabaseClient
@@ -174,7 +179,8 @@ export async function submitWaitlist(
     return { success: true };
   } catch (err) {
     console.error("Supabase connection exception:", err);
-    const message = err instanceof Error ? err.message : "Database connection failed";
+    const message =
+      err instanceof Error ? err.message : "Database connection failed";
     return { success: false, error: message };
   }
 }
@@ -198,7 +204,7 @@ export async function logClick(
       projectId,
       clickedJoin,
     });
-    
+
     // Optional: Insert into analytics table if it exists
     // await supabaseClient.from("analytics").insert([
     //   {
