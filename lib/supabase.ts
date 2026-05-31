@@ -1,19 +1,40 @@
 import { createClient } from "@supabase/supabase-js";
 
 const supabaseUrl =
-  process.env.NEXT_PUBLIC_SUPABASE_URL ||
-  "https://placeholder.supabase.co";
-
+  process.env.NEXT_PUBLIC_SUPABASE_URL || "https://placeholder.supabase.co";
 const supabaseAnonKey =
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-  "placeholder-key";
+  "mockKeyPart1.mockKeyPart2.mockKeyPart3";
 
 export const isSupabaseConfigured = !!(
   process.env.NEXT_PUBLIC_SUPABASE_URL &&
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
 );
 
-const supabase = createClient(supabaseUrl, supabaseAnonKey);
+if (
+  !process.env.NEXT_PUBLIC_SUPABASE_URL ||
+  !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+) {
+  console.warn(
+    "Supabase env missing. Dynamic operations will run in degraded/direct-fail mode.",
+  );
+}
+
+// Client initialization
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const globalForSupabase = globalThis as unknown as { supabaseClient: any };
+let supabaseClient = globalForSupabase.supabaseClient || null;
+
+if (!supabaseClient) {
+  try {
+    supabaseClient = createClient(supabaseUrl, supabaseAnonKey);
+    if (process.env.NODE_ENV !== "production") {
+      globalForSupabase.supabaseClient = supabaseClient;
+    }
+  } catch (error) {
+    console.error("Failed to initialize Supabase client:", error);
+  }
+}
 
 export interface UserSubmission {
   name: string;
@@ -23,8 +44,13 @@ export interface UserSubmission {
 }
 
 async function ensureProjectExists(registrationNumber: string, projectName: string): Promise<number | null> {
+  if (!isSupabaseConfigured || !supabaseClient) {
+    console.warn("Supabase not configured, cannot ensure project exists");
+    return null;
+  }
+
   try {
-    const { data: project } = await supabase
+    const { data: project } = await supabaseClient
       .from("projects")
       .select("project_id")
       .eq("registration_number", registrationNumber)
@@ -35,7 +61,7 @@ async function ensureProjectExists(registrationNumber: string, projectName: stri
     }
 
     console.log("Project not found, creating new project...");
-    const { data: newProject, error: insertError } = await supabase
+    const { data: newProject, error: insertError } = await supabaseClient
       .from("projects")
       .insert([
         {
@@ -61,8 +87,15 @@ async function ensureProjectExists(registrationNumber: string, projectName: stri
 
 export async function submitWaitlist(
   data: UserSubmission,
-  projectId: string
+  projectId: string,
 ): Promise<{ success: boolean; error?: string }> {
+  if (!isSupabaseConfigured || !supabaseClient) {
+    return {
+      success: false,
+      error: "Supabase is not configured. Please set your environment variables.",
+    };
+  }
+
   try {
     const numericProjectId = await ensureProjectExists(projectId, 
       projectId === "damusia" ? "Damusia" : projectId
@@ -76,7 +109,7 @@ export async function submitWaitlist(
     }
 
     // Check for existing user
-    const { data: existingUsers, error: checkError } = await supabase
+    const { data: existingUsers, error: checkError } = await supabaseClient
       .from("interested_users")
       .select("id")
       .eq("project_id", numericProjectId)
@@ -84,21 +117,22 @@ export async function submitWaitlist(
       .limit(1);
 
     if (checkError) {
+      console.error("Supabase check error:", checkError);
       return {
         success: false,
-        error: checkError.message,
+        error: "Database verification failed. Please try again.",
       };
     }
 
     if (existingUsers && existingUsers.length > 0) {
       return {
         success: false,
-        error: "This phone number is already registered.",
+        error: "This phone number has already shown interest.",
       };
     }
 
     // Insert new user
-    const { error: insertError } = await supabase
+    const { error: insertError } = await supabaseClient
       .from("interested_users")
       .insert([
         {
@@ -111,15 +145,19 @@ export async function submitWaitlist(
       ]);
 
     if (insertError) {
-      return {
-        success: false,
-        error: insertError.message,
-      };
+      console.error("Supabase insertion error:", insertError);
+      // Catch duplicate constraint error
+      if (insertError.code === "23505") {
+        return {
+          success: false,
+          error: "This phone number has already shown interest.",
+        };
+      }
+      return { success: false, error: insertError.message };
     }
 
     // Update the registered_people_count
-    // First get current count
-    const { data: projectData } = await supabase
+    const { data: projectData } = await supabaseClient
       .from("projects")
       .select("registered_people_count")
       .eq("project_id", numericProjectId)
@@ -127,7 +165,7 @@ export async function submitWaitlist(
     
     if (projectData) {
       const newCount = (projectData.registered_people_count || 0) + 1;
-      await supabase
+      await supabaseClient
         .from("projects")
         .update({ registered_people_count: newCount })
         .eq("project_id", numericProjectId);
@@ -135,31 +173,55 @@ export async function submitWaitlist(
 
     return { success: true };
   } catch (err) {
-    console.error("Submission exception:", err);
-    return {
-      success: false,
-      error: err instanceof Error ? err.message : "Database connection failed",
-    };
+    console.error("Supabase connection exception:", err);
+    const message = err instanceof Error ? err.message : "Database connection failed";
+    return { success: false, error: message };
   }
 }
 
 export async function logClick(
   visitorId: string,
   projectId: string,
-  clickedJoin: boolean = true
+  clickedJoin: boolean = true,
 ): Promise<void> {
-  console.log("Analytics Event:", {
-    visitorId,
-    projectId,
-    clickedJoin,
-  });
+  if (!isSupabaseConfigured || !supabaseClient) {
+    console.warn(
+      `Click analytics log bypassed (unconfigured db) for: ${projectId}`,
+    );
+    return;
+  }
+
+  try {
+    // Log analytics event (you may need to create an analytics table)
+    console.log("Analytics Event:", {
+      visitorId,
+      projectId,
+      clickedJoin,
+    });
+    
+    // Optional: Insert into analytics table if it exists
+    // await supabaseClient.from("analytics").insert([
+    //   {
+    //     project_id: projectId,
+    //     visitor_id: visitorId,
+    //     clicked_join: clickedJoin,
+    //   },
+    // ]);
+  } catch (err) {
+    console.error("Supabase analytics logging error:", err);
+  }
 }
 
-export async function getInterestCount(
-  projectId: string
-): Promise<number> {
+/**
+ * Fetch total interest count for a specific project.
+ */
+export async function getInterestCount(projectId: string): Promise<number> {
+  if (!isSupabaseConfigured || !supabaseClient) {
+    return 428; // Return default count when not configured
+  }
+
   try {
-    const { data: projectData, error: projectError } = await supabase
+    const { data: projectData, error: projectError } = await supabaseClient
       .from("projects")
       .select("project_id, registered_people_count")
       .eq("registration_number", projectId)
@@ -177,4 +239,4 @@ export async function getInterestCount(
   }
 }
 
-export { supabase };
+export const supabase = supabaseClient;

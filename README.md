@@ -8,13 +8,13 @@ It is built with **Next.js 15 (Next.js 16)**, **TypeScript**, **Tailwind CSS**, 
 
 ## 🚀 Interest-Validation Features
 
-* **Single-Page Design**: Mobile-first responsive layout with floating animations, glowing glassmorphic panels, and glowing radial background lights.
-* **Social Proof Counter**: Interactive banner showing live interest counter: `"🔥 428 people already interested"` (querying the database in real-time).
-* **Popup Interest Form**: Centered backdrop-blur modal collecting **Name**, **Phone Number**, **Gender**, and **Date of Birth**.
-* **Database-Driven Duplicate Prevention**: Does **not** write any data to `localStorage`. Instead, when the form is submitted, the backend queries the database directly to check if the `phone` number has already shown interest under `project_id: "damusia"`.
-* **Input Validations**: Enforces minimum name lengths, valid phone number formatting, and logical age/date limits.
-* **Google Analytics**: Performance-optimized deferred GA tag script placeholder.
-* **CI/CD Pipeline**: Pre-configured GitHub Actions pipeline validating compilation and lint quality automatically on pushes.
+- **Single-Page Design**: Mobile-first responsive layout with floating animations, glowing glassmorphic panels, and glowing radial background lights.
+- **Social Proof Counter**: Interactive banner showing live interest counter: `"🔥 428 people already interested"` (querying the database in real-time).
+- **Popup Interest Form**: Centered backdrop-blur modal collecting **Name**, **Phone Number**, **Gender**, and **Date of Birth**.
+- **Database-Driven Duplicate Prevention**: Does **not** write any data to `localStorage`. Instead, when the form is submitted, the backend queries the database directly to check if the `phone` number has already shown interest under `project_id: "damusia"`.
+- **Input Validations**: Enforces minimum name lengths, valid phone number formatting, and logical age/date limits.
+- **Google Analytics**: Performance-optimized deferred GA tag script placeholder.
+- **CI/CD Pipeline**: Pre-configured GitHub Actions pipeline validating compilation and lint quality automatically on pushes.
 
 ---
 
@@ -49,12 +49,15 @@ damusia/
 ## ⚙️ Setup & Installation
 
 ### 1. Install dependencies
+
 ```bash
 npm install
 ```
 
 ### 2. Configure Environment variables
+
 Create a `.env.local` file in the root directory:
+
 ```env
 NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your-supabase-public-anon-key
@@ -62,7 +65,9 @@ NEXT_PUBLIC_GA_ID=G-XXXXXXXXXX
 ```
 
 ### 3. Initialize Supabase Database
+
 Run the following query in your Supabase project's SQL Editor to configure the schema:
+
 ```sql
 -- 1. Create interested_users table
 CREATE TABLE IF NOT EXISTS interested_users (
@@ -97,10 +102,49 @@ CREATE POLICY "Allow public read of interest counts" ON interested_users FOR SEL
 ```
 
 ### 4. Run Development Server
+
 ```bash
 npm run dev
 ```
+
 Open [http://localhost:3000](http://localhost:3000) to access the landing page.
+
+---
+
+## 🧪 Testing & Validation
+
+This project has a production-ready validation pipeline to ensure high code quality, security, and performance.
+
+### Verification Scripts
+
+You can run these scripts locally to verify your code before submitting a Pull Request:
+
+- **`npm run lint`** (Code Quality Check)
+  - _What it does:_ Analyzes JavaScript and TypeScript files using ESLint for formatting rules, syntax patterns, and potential logic bugs.
+- **`npm run format:check`** (Style Consistency Check)
+  - _What it does:_ Checks if code files match the Prettier style guidelines. You can automatically fix formatting using `npm run format:write`.
+- **`npm run typecheck`** (Type Safety Check)
+  - _What it does:_ Compiles the TypeScript project (`tsc --noEmit`) to verify that all component props, types, and variables are correctly declared.
+- **`npm run test`** (Unit & Integration Tests)
+  - _What it does:_ Runs unit tests using Vitest and React Testing Library to verify Supabase mock data queries and React component rendering logic.
+- **`npm run test:e2e`** (End-to-End Browser Tests)
+  - _What it does:_ Runs Playwright tests that compile the production app, start the web server in the background, and simulate real browser user flows (e.g. clicking buttons, verifying waitlist form elements).
+- **`npm run build`** (Production Compilation)
+  - _What it does:_ Runs Next.js production build compiler to ensure there are no bundling or routing issues.
+
+### CI/CD Pipeline Checks
+
+When you push code or open a Pull Request, GitHub Actions automatically executes these checks in parallel:
+
+1.  **ESLint Code Quality** (Runs `npm run lint`)
+2.  **Code Formatting (Prettier)** (Runs `npm run format:check`)
+3.  **TypeScript Type Check** (Runs `npm run typecheck`)
+4.  **Vitest Unit Tests** (Runs `npm run test`)
+5.  **Dependency Vulnerability Audit** (Runs `npm audit --audit-level=high` to detect dangerous packages)
+6.  **Playwright E2E Tests** (Runs `npm run test:e2e` in browser container)
+7.  **Lighthouse Performance Audit** (Uses Lighthouse to measure Performance, Accessibility, and SEO scores)
+8.  **GitGuardian Secret Detection** (Uses GitGuardian to prevent accidental leaks of API tokens/keys)
+9.  **Production Bundle Build** (Runs `npm run build`)
 
 ---
 
